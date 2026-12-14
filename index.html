@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="it" data-app="c" data-tema="cobalto" data-sessione="fidelity.auth.v2.essenziale-v038-cloud-f2">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Fidelity PROVA</title>
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob: data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://essenziale-v038-cloud-f2-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'">
+
+    <meta name="theme-color" content="#2036D8">
+    <link rel="apple-touch-icon" href="icone/apple-180.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="tema.js"></script>
+    <script src="jsbarcode.js" defer></script>
+</head>
+<body>
+    <div class="fascia-prova" aria-hidden="true" style="position:fixed;top:calc(env(safe-area-inset-top) + 22px);right:-34px;width:150px;text-align:center;box-sizing:border-box;z-index:45;transform:rotate(45deg);background:#E8590C;color:#fff;font:800 11px/1 system-ui,sans-serif;letter-spacing:.16em;padding:6px 0;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25)">PROVA</div>
+    <p id="sync-status" role="status"></p>
+    <div id="aggiornamento" class="hidden" role="status">
+        <strong>Aggiornamento disponibile</strong>
+        <p id="aggiornamento-testo"></p>
+        <div>
+            <button id="btn-aggiorna-dopo" type="button">Più tardi</button>
+            <button id="btn-aggiorna" type="button">Aggiorna ora</button>
+        </div>
+    </div>
+
+    <div id="avvio-screen" aria-live="polite">
+        <img src="icone/apple-180.png" alt="">
+        <p>Caricamento della tua tessera…</p>
+    </div>
+
+    <div id="login-screen" class="screen active">
+        <div class="login-top">
+            <h1>CheMaria <span>Prova</span></h1>
+            <p>Punti, bonus e messaggi del tuo negozio, sempre con te.</p>
+        </div>
+        <div class="login-form">
+            <h2>Accedi</h2>
+
+            <div class="input-group">
+                <label for="login-email">Indirizzo email</label>
+                <input type="email" id="login-email" autocomplete="username" required placeholder="nome@esempio.it">
+            </div>
+
+            <div class="input-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" autocomplete="current-password" placeholder="Inserisci password">
+            </div>
+
+            <div class="input-checkbox">
+                <input type="checkbox" id="remember-me">
+                <label for="remember-me">Resta collegato</label>
+            </div>
+            <p class="warning-text">Attiva solo sul tuo dispositivo personale. La tessera deve essere associata al tuo account dal negozio; le vecchie credenziali non sono più valide.</p>
+
+            <button id="btn-login" disabled data-action="login">Accedi</button>
+            <button class="icon-btn-small login-recovery" data-action="recupera">Password dimenticata?</button>
+            <p id="login-error" class="error-msg"></p>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="screen">
+        <header class="home-header">
+            <div class="user-header-info">
+                <img src="icone/user-avatar.svg" alt="Utente" class="user-icon">
+                <div class="user-intro">
+                    <span class="eyebrow" id="user-saluto">Ciao,</span>
+                    <h2 id="user-name">Nome Cognome</h2>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="card punti-card">
+                <h3>CheMaria Fidelity PROVA</h3>
+                <div class="punti-grandi" id="user-punti">0</div>
+                <div class="hero-unit">punti disponibili</div>
+                <div class="valore-euro"><span>Bonus disponibile</span><strong id="user-euro">€ 0,00</strong></div>
+            </div>
+
+            <div class="card barcode-card">
+                <div class="barcode-panel">
+                    <p>Mostra questo codice in cassa</p>
+                    <div class="barcode-readable">
+                        <svg id="barcode"></svg>
+                        <p class="numero-scheda-text" id="user-scheda">0000000000000</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card info-card">
+                <div class="info-row"><span>Ultimi punti caricati</span><strong id="user-bonus">0</strong></div>
+                <div class="info-row"><span>Ultima operazione</span><strong id="user-data">--/--/----</strong></div>
+            </div>
+
+            <div class="promo-banner"><span><strong>Novità e promozioni</strong><small>Le prossime sorprese sono in arrivo.</small></span></div>
+        </main>
+    </div>
+
+    <div id="messages-screen" class="screen">
+        <header class="messages-header">
+            <div class="screen-heading"><h2>Messaggi e movimenti</h2><p>Tieni premuto un messaggio per selezionarlo</p></div>
+        </header>
+        <div id="barra-selezione" class="barra-selezione hidden" role="toolbar" aria-label="Messaggi selezionati">
+            <button class="barra-icona" data-action="annullaSelezione" aria-label="Annulla selezione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <span id="conteggio-selezione" aria-live="polite">0</span>
+            <button class="barra-testo" data-action="selezionaTutti" id="btn-select-all-msg">Seleziona tutti</button>
+            <button class="barra-icona" data-action="elimina" id="btn-elimina-msg" aria-label="Elimina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+        </div>
+
+        <main id="messages-container" class="messages-container">
+            <div class="empty-messages text-center hidden" id="empty-msg-state">
+                <p>Nessun messaggio presente.</p>
+            </div>
+        </main>
+
+        <input type="file" id="chat-image-input" accept="image/jpeg,image/png,image/webp" hidden>
+        <button id="foto-status" class="hidden" data-action="rimuoviFoto"></button>
+        <div class="chat-input-container">
+            
+
+            <div class="chat-input-wrapper">
+                <textarea id="chat-text-input" maxlength="2000" placeholder="Scrivi al negozio..." rows="1"></textarea>
+
+                <button class="chat-attach-inside" data-action="foto" title="Allega una foto" aria-label="Allega una foto">
+                    <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+                        <path d="M4 4h3l2-2h6l2 2h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z" />
+                    </svg>
+                </button>
+            </div>
+
+            <button class="chat-send-btn" data-action="invia" aria-label="Invia messaggio"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+        </div>
+    </div>
+
+    <div id="orari-screen" class="screen">
+        <header class="settings-header"><div class="screen-heading"><h2>Orari</h2><p>Quando trovarci in negozio</p></div></header>
+        <main>
+            <div class="stato-negozio" id="stato-negozio" data-stato="attesa" role="status">
+                <span class="stato-punto" aria-hidden="true"></span>
+                <div>
+                    <strong id="stato-titolo">Verifica in corso…</strong>
+                    <small id="stato-dettaglio"></small>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Orari di apertura</h3>
+                <p id="orari-mancanti" class="orari-nota">Gli orari saranno pubblicati a breve.</p>
+                <table id="tabella-orari" class="hidden">
+                    <thead><tr><th scope="col">Giorno</th><th scope="col">Mattina</th><th scope="col">Pomeriggio</th></tr></thead>
+                    <tbody id="righe-orari"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-screen" class="screen">
+        <header class="settings-header"><div class="screen-heading"><h2>Impostazioni</h2><p>Personalizza la tua Fidelity Card</p></div></header>
+        <main>
+            <div class="card">
+                <h3 id="titolo-colore">Colore dell’app</h3>
+                <div class="temi" id="scelta-tema" role="group" aria-labelledby="titolo-colore"></div>
+            </div>
+            <div class="card">
+                <h3>Personalizzazione profilo</h3>
+                <div class="scelta-avatar">
+                    <img src="icone/user-avatar.svg" alt="Avatar attuale" id="avatar-anteprima">
+                    <div>
+                        <button class="icon-btn-small" type="button" data-action="scegliAvatar">Cambia immagine</button>
+                        <button class="icon-btn-small text-danger hidden" type="button" id="btn-togli-avatar" data-action="togliAvatar">Rimuovi</button>
+                    </div>
+                    <input type="file" id="avatar-input" class="hidden" accept="image/jpeg,image/png,image/webp" aria-label="Immagine dell’avatar">
+                </div>
+                <div class="input-checkbox">
+                    <input type="checkbox" id="setting-hide-name">
+                    <label for="setting-hide-name">Nascondi nome utente</label>
+                </div>
+                <div class="input-checkbox">
+                    <input type="checkbox" id="setting-hide-avatar">
+                    <label for="setting-hide-avatar">Nascondi icona Avatar</label>
+                </div>
+                <div class="input-group">
+                    <label for="setting-custom-name">Nome visualizzato</label>
+                    <input type="text" id="setting-custom-name" placeholder="Es. Batman">
+                </div>
+                <button data-action="salvaPreferenze">Salva Preferenze</button>
+            </div>
+            <div class="card">
+                <h3>Sicurezza account</h3>
+                <div class="input-group">
+                    <input type="password" id="old-pwd" placeholder="Vecchia Password">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="new-pwd" placeholder="Nuova Password">
+                </div>
+                <button data-action="password">Aggiorna Password</button>
+            </div>
+
+            <button class="btn-danger logout-button" data-action="logout">Esci dall’account</button>
+        </main>
+    </div>
+
+
+
+
+
+    <div id="alert-modal" class="modal">
+        <div class="modal-content text-center">
+            <h3 id="alert-title">Avviso</h3>
+            <p id="alert-message">Messaggio di testo</p>
+            <button data-close="alert-modal">OK</button>
+        </div>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav hidden">
+        <div class="nav-item active" data-screen="dashboard-screen" role="button" tabindex="0">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" data-screen="orari-screen" role="button" tabindex="0">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span>Orari</span>
+        </div>
+        <div class="nav-item" data-screen="messages-screen" role="button" tabindex="0">
+            <div style="position: relative;">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9l-5 2 1.8-5a9 9 0 0 1-1-4.2A8.5 8.5 0 0 1 12.3 3 8.5 8.5 0 0 1 21 11.5Z"/></svg></span>
+                <span id="msg-badge" class="badge hidden">0</span>
+            </div>
+            <span>Messaggi</span>
+        </div>
+        <div class="nav-item" data-screen="settings-screen" role="button" tabindex="0">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.05.05-2.83 2.83-.05-.05A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.6V21h-4v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.05.05-2.83-2.83.05-.05A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3 14H3v-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.05-.05 2.83-2.83.05.05A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3h4a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.88-.34l.05-.05 2.83 2.83-.05.05A1.7 1.7 0 0 0 19.4 9 1.7 1.7 0 0 0 21 10h.08v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg></span>
+            <span>Impostazioni</span>
+        </div>
+    </nav>
+
+
+
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content text-center">
+            <h3 class="modal-title-error">Attenzione</h3>
+            <p id="confirm-message">Sei sicuro di voler procedere?</p>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="icon-btn-small" data-close="confirm-modal">Annulla</button>
+                <button class="btn-danger" id="btn-confirm-action">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script src="avvio.js" defer></script>
+</body>
+</html>
