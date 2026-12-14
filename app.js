@@ -4,6 +4,8 @@ import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti, ora
 import { preparaAvatar, preparaFoto } from './foto.js';
 import { orari as orariNegozio } from './orari.js';
 import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from './stato-negozio.js';
+import { chiaveNotifiche } from './notifiche-config.js';
+import { limite, idIscrizione, datiIscrizione, stessaChiave, daB64u } from './notifiche.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -45,7 +47,78 @@ function naviga(id) {
     $('bottom-nav').classList.toggle('hidden', !profilo);
     if (id === 'messages-screen') { renderMessaggi(); aggiornaBadge(); }
     if (id === 'orari-screen') { renderOrari(); leggiStato(); leggiOrari(); }
+    if (id === 'settings-screen') mostraNotifiche();
 }
+// Notifiche push: l'iscrizione del telefono va in Firebase, la cassa la usa quando scrive al cliente.
+const notifica = { registrazione: null, iscrizione: null, id: '', allineata: false, occupato: false };
+let apriMessaggi = location.hash === '#messaggi';
+const TESTI_NOTIFICHE = {
+    'ios-installa': ['Su iPhone le notifiche arrivano solo con l’app aggiunta alla schermata Home (iOS 16.4 o successivo): in Safari premi Condividi, poi Aggiungi alla schermata Home, e apri l’app da lì.', ''],
+    'non-supportato': ['Questo browser non può ricevere notifiche.', ''],
+    bloccato: ['Le notifiche sono bloccate per questa app: puoi riattivarle dalle impostazioni del telefono o del browser.', ''],
+    spento: ['Ricevi un avviso sul telefono quando il negozio ti scrive.', 'Attiva notifiche'],
+    attivo: ['Notifiche attive su questo dispositivo.', 'Disattiva notifiche']
+};
+async function statoNotifiche() {
+    if (!chiaveNotifiche) return 'nascosto';
+    const motivo = limite(); if (motivo) return motivo;
+    notifica.registrazione ||= await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (!notifica.registrazione) return 'non-supportato';
+    let iscrizione = await notifica.registrazione.pushManager.getSubscription();
+    if (iscrizione && !stessaChiave(iscrizione, chiaveNotifiche)) { await iscrizione.unsubscribe().catch(() => {}); iscrizione = null; }
+    if (Notification.permission !== 'granted') iscrizione = null;
+    notifica.iscrizione = iscrizione; notifica.id = iscrizione ? await idIscrizione(iscrizione.endpoint) : '';
+    return iscrizione ? 'attivo' : 'spento';
+}
+async function mostraNotifiche() {
+    const gen = generazione; let stato;
+    try { stato = await statoNotifiche(); } catch { stato = 'non-supportato'; }
+    if (gen !== generazione || !profilo) return;
+    $('card-notifiche').classList.toggle('hidden', stato === 'nascosto');
+    if (stato === 'nascosto') return;
+    const [testo, pulsante] = TESTI_NOTIFICHE[stato], button = $('btn-notifiche');
+    $('notifiche-testo').textContent = testo;
+    button.textContent = pulsante; button.dataset.stato = stato; button.classList.toggle('hidden', !pulsante);
+    button.classList.toggle('icon-btn-small', stato === 'attivo');
+    // Una volta per accesso riscrive l'iscrizione: se la cassa l'aveva tolta o le regole sono arrivate dopo, torna a posto.
+    if (stato === 'attivo' && !notifica.allineata) {
+        notifica.allineata = true;
+        api.salvaNotifiche(notifica.id, datiIscrizione(notifica.iscrizione)).catch(() => { if (gen === generazione) notifica.allineata = false; });
+    }
+}
+async function cambiaNotifiche() {
+    if (notifica.occupato || !profilo) return;
+    const gen = generazione, button = $('btn-notifiche'), attivo = button.dataset.stato === 'attivo';
+    notifica.occupato = true; button.disabled = true;
+    try {
+        if (attivo) {
+            const { iscrizione, id } = notifica;
+            if (iscrizione) { await api.togliNotifiche(id).catch(() => {}); await iscrizione.unsubscribe().catch(() => {}); }
+            notifica.iscrizione = null; notifica.id = ''; notifica.allineata = false;
+        } else {
+            if (!notifica.registrazione) throw new Error('Le notifiche non sono disponibili su questo dispositivo.');
+            let iscrizione;
+            // Primo passo dopo il tocco: Safari chiede il permesso solo durante un gesto dell'utente.
+            try { iscrizione = await notifica.registrazione.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: daB64u(chiaveNotifiche) }); }
+            catch { throw new Error(Notification.permission === 'denied' ? 'Hai bloccato le notifiche per questa app.' : 'Per ricevere le notifiche consenti la richiesta del telefono e riprova.'); }
+            try { await api.salvaNotifiche(await idIscrizione(iscrizione.endpoint), datiIscrizione(iscrizione)); }
+            catch (error) { await iscrizione.unsubscribe().catch(() => {}); throw error; }
+            notifica.allineata = true;
+            if (gen === generazione) avviso('Riceverai un avviso quando il negozio ti scrive.', 'Notifiche attivate');
+        }
+    } catch (error) {
+        if (gen !== generazione) return;
+        if (error.code === 'PERMESSI') avviso('Il negozio non ha ancora attivato le notifiche. Riprova più avanti.');
+        else if (error.code) gestisciErrore(error, gen); else avviso(error.message);
+    } finally {
+        notifica.occupato = false; button.disabled = false;
+        if (gen === generazione) mostraNotifiche();
+    }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data?.tipo === 'apriMessaggi') { if (profilo) naviga('messages-screen'); else apriMessaggi = true; }
+    if (event.data?.tipo === 'nuovoMessaggio' && profilo) aggiorna(true).catch(() => {});
+});
 // Sezione Orari
 let letturaStato = 0;
 const STATI = {
@@ -96,6 +169,9 @@ function renderOrari() {
 setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 30000);
 
 function logout() {
+    // Uscendo, questo telefono smette di ricevere le notifiche di questa tessera.
+    if (notifica.iscrizione && profilo) { api.togliNotificheUscita(profilo.scheda, notifica.id); notifica.iscrizione.unsubscribe().catch(() => {}); }
+    notifica.iscrizione = null; notifica.id = ''; notifica.allineata = false; $('card-notifiche').classList.add('hidden');
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
     prefs = {}; letti = new Set(); letturaScritta = 0; letturaTentata = 0; eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false; $('barra-selezione').classList.add('hidden'); if (passoSelezione) { passoSelezione = false; history.back(); }
@@ -367,6 +443,8 @@ async function login(saved) {
         }
         const result = await api.profilo(); if (gen !== generazione) return;
         ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); errori = 0; pianifica();
+        if (apriMessaggi) { apriMessaggi = false; history.replaceState(history.state, '', location.pathname + location.search); naviga('messages-screen'); }
+        mostraNotifiche();
     } catch (error) {
         if (gen !== generazione) return;
         if (saved && ERRORI_TEMPORANEI.has(error.code)) {
@@ -428,6 +506,7 @@ const actions = {
         try { await api.recuperaPassword(address); if (gen === generazione) avviso('Se l’indirizzo è registrato, riceverai le istruzioni per reimpostare la password.'); }
         catch (error) { if (gen === generazione) erroreLogin(error.message); } finally { button.disabled = false; }
     },
+    notifiche: cambiaNotifiche,
     scegliAvatar: () => $('avatar-input').click(),
     togliAvatar: () => { rimuoviLocale(scope('avatar')); mostraAvatar(''); },
     foto: () => $('chat-image-input').click(),
