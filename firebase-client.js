@@ -195,6 +195,22 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         }
         return true;
     }
+    // I messaggi scritti dal cliente si cancellano davvero: spariscono anche dal gestionale.
+    // Le regole lo permettono solo per i messaggi «cliente» con il proprio autoreUid; chi chiama sceglie quali sono.
+    async function cancellaMessaggi(ids) {
+        if (!sessione) throw erroreSessione();
+        if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+            !ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128))
+            throw new ErroreFirebase('MESSAGGIO', 'Selezione non valida (massimo 100 messaggi).');
+        const scheda = await tessera(), unici = [...new Set(ids)];
+        for (let i = 0; i < unici.length; i += 5) {
+            const risultati = await Promise.allSettled(unici.slice(i, i + 5).map(id =>
+                database('clienti/' + key(scheda) + '/messaggi/' + key(id), { method: 'DELETE' })));
+            const errore = risultati.find(result => result.status === 'rejected');
+            if (errore) throw errore.reason;
+        }
+        return true;
+    }
     // Doppia spunta nel gestionale: clienti/<scheda>/letturaCliente = ora dell'ultimo messaggio del negozio visto.
     // Notifiche: iscrizione del telefono in clienti/<scheda>/push/<id>, letta dalla cassa quando scrive al cliente.
     const idNotifica = id => { if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new ErroreFirebase('NOTIFICHE', 'Iscrizione non valida.'); return id; };
@@ -310,6 +326,6 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
     // Stato aperto/chiuso scritto dal gestionale: leggibile da ogni cliente collegato.
     const statoNegozio = () => database('stato_negozio');
     const orariNegozio = () => database('orari_negozio');
-    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, salvaNotifiche, togliNotifiche, togliNotificheUscita, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, salvaNotifiche, togliNotifiche, togliNotificheUscita, invia, eliminaMessaggi, cancellaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }
