@@ -45,7 +45,7 @@ function naviga(id) {
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
     $('bottom-nav').classList.toggle('hidden', !profilo);
-    if (id === 'messages-screen') { renderMessaggi(); aggiornaBadge(); }
+    if (id === 'messages-screen') { renderMessaggi(true); aggiornaBadge(); }
     if (id === 'orari-screen') { renderOrari(); leggiStato(); leggiOrari(); }
     if (id === 'settings-screen') mostraNotifiche();
 }
@@ -274,8 +274,16 @@ function iconaSpunta(stato) {
 function nodo(tag, classe, value) {
     const el = document.createElement(tag); el.className = classe; el.textContent = testo(value); return el;
 }
-function renderMessaggi() {
+// Chat come su WhatsApp: si apre sull'ultimo messaggio; chi è già in fondo vede subito anche quelli nuovi.
+// seguiFondo resta attivo finché il cliente non tocca o scorre: le immagini che finiscono di caricarsi non lo spostano.
+let seguiFondo = false;
+const vicinoAlFondo = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
+function vaiInFondo() { seguiFondo = true; scrollTo(0, document.documentElement.scrollHeight); }
+for (const tipo of ['touchstart', 'wheel', 'keydown']) addEventListener(tipo, () => { seguiFondo = false; }, { passive: true });
+$('messages-container').addEventListener('load', () => { if (seguiFondo && screen === 'messages-screen') vaiInFondo(); }, true);
+function renderMessaggi(fondo = false) {
     const container = $('messages-container');
+    const restaInFondo = fondo || (screen === 'messages-screen' && (seguiFondo || vicinoAlFondo()));
     liberaImmagini();
     const selected = new Set([...container.querySelectorAll('input:checked')].map(el => el.value));
     container.replaceChildren(); container.classList.toggle('selection-mode', selezione);
@@ -330,6 +338,7 @@ function renderMessaggi() {
         wrapper.append(bubble); container.append(wrapper);
     }
     aggiornaSelezione();
+    if (restaInFondo && screen === 'messages-screen') vaiInFondo();
 }
 function aggiornaSelezione() {
     const caselle = [...$('messages-container').querySelectorAll('.msg-checkbox')], scelte = caselle.filter(el => el.checked).length;
@@ -509,7 +518,7 @@ async function invia() {
         await api.invia(bozza.id, bozza.payload); if (gen !== generazione) return;
         profilo.messaggi = { ...profilo.messaggi, [bozza.id]:bozza.payload }; bozza = null; input.value = ''; input.style.height = 'auto';
         foto = null; $('foto-status').classList.add('hidden');
-        renderMessaggi(); aggiornaBadge();
+        renderMessaggi(true); aggiornaBadge();
     } catch (error) { gestisciErrore(error,gen); }
     finally { if (gen === generazione) {
         invio = false; input.disabled = false; document.querySelector('.chat-send-btn').disabled = false;
