@@ -282,6 +282,24 @@ const vicinoAlFondo = () => innerHeight + scrollY >= document.documentElement.sc
 function vaiInFondo() { seguiFondo = true; scrollTo(0, document.documentElement.scrollHeight); }
 for (const tipo of ['touchstart', 'wheel', 'keydown']) addEventListener(tipo, () => { seguiFondo = false; }, { passive: true });
 $('messages-container').addEventListener('load', () => { if (seguiFondo && screen === 'messages-screen') vaiInFondo(); }, true);
+// Messaggi App del gestionale (formato «scheda»): testo breve scelto dal negozio, poi saldo, movimenti e bonus.
+// Vale per gli acquisti e i movimenti (tipo «transazione») e per «Invia saldo» (tipo «chat»); i messaggi vecchi restano come prima.
+const puntiIt = n => n.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+const euroIt = n => '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function schedaPunti(m, bubble) {
+    if (testo(m.testo).trim()) bubble.append(nodo('p', 'chat-text', m.testo));
+    const saldo = numero(m.saldo_punti), caricati = numero(m.punti_caricati), usati = numero(m.punti_scaricati), bonus = numero(m.bonus);
+    if (saldo !== null) {
+        const riga = nodo('div', 'scheda-saldo', '');
+        riga.append(nodo('span', 'scheda-etichetta', m.tipo === 'transazione' ? 'Nuovo saldo' : 'Saldo punti'), nodo('strong', 'scheda-punti', '⭐ ' + puntiIt(saldo) + ' punti'));
+        bubble.append(riga);
+    }
+    if (m.tipo === 'transazione') {
+        if (caricati > 0) bubble.append(nodo('p', 'msg-row', 'Punti caricati: +' + puntiIt(caricati)));
+        if (usati > 0) bubble.append(nodo('p', 'msg-row', 'Punti utilizzati: −' + puntiIt(usati)));
+    }
+    if (bonus > 0) { bubble.classList.add('con-bonus'); bubble.append(nodo('div', 'scheda-bonus', '🎁 Bonus disponibile: ' + euroIt(bonus))); }
+}
 function renderMessaggi(fondo = false) {
     const container = $('messages-container');
     const restaInFondo = fondo || (screen === 'messages-screen' && (seguiFondo || vicinoAlFondo()));
@@ -295,7 +313,8 @@ function renderMessaggi(fondo = false) {
         const check = document.createElement('input'); check.type = 'checkbox'; check.className = 'msg-checkbox'; check.value = m.id;
         check.checked = selected.has(m.id); check.setAttribute('aria-label','Seleziona messaggio'); wrapper.append(check);
         const bubble = nodo('div', m.tipo === 'chat' ? 'msg-bubble-chat ' + (m.mittente === 'cliente' ? 'cliente' : 'negozio') : 'msg-bubble-chat negozio', '');
-        if (m.tipo === 'chat') {
+        if (m.formato === 'scheda' && (m.tipo === 'transazione' || (m.tipo === 'chat' && m.mittente !== 'cliente'))) schedaPunti(m, bubble);
+        else if (m.tipo === 'chat') {
             bubble.append(nodo('p','chat-text',m.testo));
             const url = immagineSicura(m.immagineUrl);
             if (url) {

@@ -94,6 +94,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .msg-bubble-chat.cliente{margin-left:auto;background:var(--brand);color:#fff;border-bottom-right-radius:6px}
 .msg-header{display:block;font-size:15px;margin-bottom:4px}
 .msg-row{font-size:15px;color:var(--muted)}
+.scheda-saldo{display:flex;flex-direction:column;gap:2px;margin:10px 0 4px}
+.scheda-etichetta{font-size:13px;color:var(--muted);font-weight:500}
+.scheda-punti{font-size:24px;line-height:1.2;font-weight:750}
+.msg-bubble-chat.con-bonus{background:#FFF7E8;border:1px solid #EED9AE}
+.scheda-bonus{margin-top:10px;padding:10px 12px;border-radius:14px;background:#FBEFD6;color:#7A5410;font-size:15px;font-weight:650}
 .chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-footer{display:block;font-size:12px;color:var(--muted);margin-top:5px}
 .cliente .chat-footer{display:flex;align-items:center;justify-content:flex-end;gap:5px;opacity:1;color:rgba(255,255,255,.82)}
