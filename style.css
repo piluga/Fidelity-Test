@@ -137,7 +137,6 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .buono-importo{font-size:32px;line-height:1.1;font-weight:760;color:#B07A12}
 .buono-stato{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 10px;border-radius:999px;background:#E3F4E8;color:#1F6B3A}
 .buono-data{font-size:14px;color:var(--muted)}
-.buono svg{display:block;width:100%;height:auto;margin-top:8px;background:#fff}
 .buono-codice{font-size:12px;color:var(--muted);text-align:center;word-break:break-all;letter-spacing:.02em}
 .buono .buono-mostra{margin-top:8px;width:100%;font-weight:700;letter-spacing:.04em}
 .buono.riscattato{opacity:.62}.buono.riscattato .buono-importo{color:var(--muted);font-size:24px}
@@ -147,8 +146,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .buono-cassa-centro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .buono-cassa-etichetta{font-size:15px;color:#5F6573}
 #buono-cassa-importo{font-size:40px;font-weight:780;color:#B07A12}
-.buono-cassa-barre{position:relative;flex:1;width:100%;min-height:200px}
-#buono-cassa-barcode{position:absolute;left:50%;top:50%;background:#fff}
+.buono-cassa-area{flex:1;width:100%;min-height:200px;display:flex;align-items:center;justify-content:center}
+#buono-cassa-qr{display:block;background:#fff}
 .buono-cassa-nota{font-size:14px;color:#5F6573;max-width:320px}
 .modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,22,27,.5);align-items:flex-end;justify-content:center;padding:14px}
 .modal.active{display:flex}

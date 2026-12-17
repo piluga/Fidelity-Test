@@ -8,6 +8,7 @@ import { chiaveNotifiche } from './notifiche-config.js';
 import { limite, idIscrizione, datiIscrizione, stessaChiave, daB64u } from './notifiche.js';
 import { accessoDaTesto } from './accesso-telefono.js';
 import { elencoBuoni, euro } from './buoni.js';
+import { disegnaQR } from './qr.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -191,15 +192,6 @@ setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStat
 
 // Bonus: elenco scritto dalla cassa in clienti/<scheda>/buoni, riletto spesso e ricordato sul telefono per l'uso senza rete.
 let buoniDati = null, letturaBuoni = 0, leggendoBuoni = false, wakeLock = null;
-function codiceABarre(svg, codice, altezza) {
-    try {
-        globalThis.JsBarcode(svg, codice, { format: 'CODE128', displayValue: false, width: 2, height: altezza, margin: 12, background: '#ffffff' });
-        // Si adatta alla larghezza disponibile senza tagliare le barre.
-        const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
-        if (w && h) { svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'none'); }
-        return true;
-    } catch { svg.replaceChildren(); return false; }
-}
 function mostraBuoni() {
     if (!profilo) return;
     const { disponibili, riscattati } = elencoBuoni(buoniDati);
@@ -214,7 +206,6 @@ function mostraBuoni() {
         if (b.riscattato) el.append(nodo('p', 'buono-data', b.ultimoUso ? 'Riscattato il ' + b.ultimoUso : 'Riscattato'));
         else {
             el.append(nodo('p', 'buono-data', (b.emesso ? 'Emesso il ' + b.emesso : '') + (b.iniziale ? (b.emesso ? ' · ' : '') + 'valore iniziale ' + euro(b.iniziale) : '')));
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.append(svg); codiceABarre(svg, b.codice, 70);
             el.append(nodo('p', 'buono-codice', b.codice));
             const mostra = nodo('button', 'buono-mostra', 'MOSTRA IN CASSA'); mostra.type = 'button'; mostra.dataset.codice = b.codice; el.append(mostra);
         }
@@ -235,24 +226,22 @@ async function leggiBuoni() {
     } catch { /* Senza rete restano gli ultimi bonus letti. */ }
     finally { if (gen === generazione) leggendoBuoni = false; }
 }
-// A tutto schermo per il lettore della cassa: fondo bianco, codice grande, schermo acceso.
+// A tutto schermo per il lettore 2D della cassa: QR grande e dritto su fondo bianco, schermo acceso.
+// Contiene esattamente il codice del bonus: la cassa lo legge nel campo «Voucher / Gift Card» come quello stampato.
 function mostraInCassa(codice) {
     const b = elencoBuoni(buoniDati).disponibili.find(x => x.codice === codice); if (!b) return;
     const box = $('buono-cassa'); box.dataset.codice = codice;
     $('buono-cassa-importo').textContent = euro(b.importo); $('buono-cassa-codice').textContent = codice;
-    codiceABarre($('buono-cassa-barcode'), codice, 160);
+    try { disegnaQR($('buono-cassa-qr'), codice); } catch { $('buono-cassa-qr').replaceChildren(); }
     box.classList.remove('hidden'); document.body.classList.add('buono-aperto'); adattaCodice();
     history.pushState({ buonoCassa: true }, '');
     navigator.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {});
 }
-// Telefono in verticale: il codice a barre si gira e usa tutta l'altezza, così le barre sono più larghe per il lettore.
+// Il QR occupa il quadrato più grande che entra nello spazio libero.
 function adattaCodice() {
-    const box = $('buono-cassa-barre'), svg = $('buono-cassa-barcode'); if ($('buono-cassa').classList.contains('hidden')) return;
-    const { width, height } = box.getBoundingClientRect(), ruota = height > width;
-    const lungo = (ruota ? height : width) * 0.96, corto = Math.min((ruota ? width : height) * 0.85, 260);
-    svg.style.width = lungo + 'px'; svg.style.height = corto + 'px';
-    svg.style.transform = 'translate(-50%,-50%)' + (ruota ? ' rotate(90deg)' : '');
-    svg.dataset.ruotato = String(ruota);
+    const box = $('buono-cassa-area'), svg = $('buono-cassa-qr'); if ($('buono-cassa').classList.contains('hidden')) return;
+    const { width, height } = box.getBoundingClientRect(), lato = Math.floor(Math.min(width, height) * 0.96);
+    svg.style.width = svg.style.height = lato + 'px';
 }
 addEventListener('resize', adattaCodice);
 function chiudiBuono(daIndietro = false) {
