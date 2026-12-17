@@ -196,6 +196,9 @@ function mostraBuoni() {
     if (!profilo) return;
     const { disponibili, riscattati } = elencoBuoni(buoniDati);
     $('bonus-badge').textContent = String(disponibili.length); $('bonus-badge').classList.toggle('hidden', !disponibili.length);
+    const totale = disponibili.reduce((somma, b) => somma + b.importo, 0);
+    $('avviso-buoni-testo').textContent = (disponibili.length === 1 ? 'Hai 1 bonus da usare: ' : 'Hai ' + disponibili.length + ' bonus da usare: ') + euro(totale);
+    $('avviso-buoni').classList.toggle('hidden', !disponibili.length || !tema.aspetto.home.avvisoBonus);
     if (screen !== 'bonus-screen') return;
     $('buoni-vuoto').classList.toggle('hidden', disponibili.length > 0);
     $('buoni-titolo-usati').classList.toggle('hidden', !riscattati.length);
@@ -256,7 +259,7 @@ function chiudiBuono(daIndietro = false) {
 $('buoni-disponibili').addEventListener('click', event => { const b = event.target.closest('.buono-mostra'); if (b) mostraInCassa(b.dataset.codice); });
 addEventListener('popstate', () => chiudiBuono(true));
 function logout() {
-    chiudiBuono(); buoniDati = null; letturaBuoni = 0; $('bonus-badge').classList.add('hidden');
+    chiudiBuono(); buoniDati = null; letturaBuoni = 0; $('bonus-badge').classList.add('hidden'); $('avviso-buoni').classList.add('hidden');
     $('buoni-disponibili').replaceChildren(); $('buoni-riscattati').replaceChildren();
     // Uscendo, questo telefono smette di ricevere le notifiche di questa tessera.
     if (profilo) ricordaNotifiche(false);
@@ -293,6 +296,15 @@ function mostraAvatar(url) {
     }
     $('btn-togli-avatar').classList.toggle('hidden', !personale);
 }
+// Elementi facoltativi della Home: il codice della tessera resta sempre.
+function mostraVociHome() {
+    const home = tema.aspetto.home;
+    $('riga-euro').classList.toggle('hidden', !home.euro);
+    $('riga-punti').classList.toggle('hidden', !home.punti);
+    $('riga-data').classList.toggle('hidden', !home.data);
+    document.querySelector('.info-card').classList.toggle('hidden', !home.punti && !home.data);
+    $('riga-promo').classList.toggle('hidden', !home.promo);
+}
 function dashboard() {
     $('user-name').textContent = prefs.nascondiNome ? 'La tua Fidelity Card' : testo(prefs.nomeCustom) || testo(profilo.nome) || 'Cliente';
     $('user-saluto').classList.toggle('hidden', !!prefs.nascondiNome);
@@ -303,6 +315,7 @@ function dashboard() {
     $('user-bonus').textContent = ultimiPunti(profilo.messaggi).toLocaleString('it-IT');
     $('user-data').textContent = dataItaliana(profilo.dataUltimaOperazione) || '—';
     $('user-scheda').textContent = profilo.scheda;
+    mostraVociHome();
     try { globalThis.JsBarcode($('barcode'), profilo.scheda, { format: 'CODE128', displayValue: false, width: 2, height: 65, margin: 10 }); }
     catch { $('barcode').replaceChildren(); }
     aggiornaBadge();
@@ -579,7 +592,7 @@ async function login(saved) {
             await api.accedi(email, $('login-password').value);
         }
         const result = await api.profilo(); if (gen !== generazione) return;
-        ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); errori = 0; pianifica();
+        ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga(tema.aspetto.avvio); errori = 0; pianifica();
         if (apriMessaggi) { apriMessaggi = false; history.replaceState(history.state, '', location.pathname + location.search); naviga('messages-screen'); }
         mostraNotifiche();
         buoniDati = leggiLocale(scope('buoni'), null); mostraBuoni(); leggiBuoni();
@@ -653,6 +666,7 @@ const actions = {
     togliAvatar: () => { rimuoviLocale(scope('avatar')); mostraAvatar(''); },
     foto: () => $('chat-image-input').click(),
     chiudiBuono: () => chiudiBuono(),
+    apriBonus: () => naviga('bonus-screen'),
     rimuoviFoto: () => { if (!invio) { foto = null; bozza = null; $('foto-status').classList.add('hidden'); } }
 };
 document.addEventListener('click', event => {
@@ -779,6 +793,22 @@ for (const [id, nome] of Object.entries(tema.elenco)) {
     });
     $('scelta-tema').append(button);
 }
+// Stile, dimensione del testo, pagina iniziale ed elementi della Home: anche questi valgono per il dispositivo.
+function mostraAspetto() {
+    const aspetto = tema.aspetto;
+    for (const [id, campo] of [['scelta-stile', 'stile'], ['scelta-testo', 'testo'], ['scelta-avvio', 'avvio']])
+        $(id).querySelectorAll('button').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.valore === aspetto[campo])));
+    $('scelta-home').querySelectorAll('input[data-voce]').forEach(el => { el.checked = aspetto.home[el.dataset.voce]; });
+}
+function cambiaAspetto(campo, valore) {
+    if (!tema.imposta(campo, valore)) avviso('Scelta applicata, ma non è stato possibile salvarla su questo dispositivo.');
+    mostraAspetto();
+    if (profilo) { mostraVociHome(); mostraBuoni(); }
+}
+for (const [id, campo] of [['scelta-stile', 'stile'], ['scelta-testo', 'testo'], ['scelta-avvio', 'avvio']])
+    $(id).addEventListener('click', event => { const b = event.target.closest('button[data-valore]'); if (b) cambiaAspetto(campo, b.dataset.valore); });
+$('scelta-home').addEventListener('change', event => { const el = event.target.closest('input[data-voce]'); if (el) cambiaAspetto('home', { [el.dataset.voce]: el.checked }); });
+mostraAspetto();
 
 // Il vecchio salvataggio conteneva password e profili completi: non può autorizzare un accesso.
 async function rimuoviArchivioLegacy() {
