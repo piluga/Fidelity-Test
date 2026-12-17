@@ -240,7 +240,10 @@ function mostraInCassa(codice) {
 // Il QR occupa il quadrato più grande che entra nello spazio libero.
 function adattaCodice() {
     const box = $('buono-cassa-area'), svg = $('buono-cassa-qr'); if ($('buono-cassa').classList.contains('hidden')) return;
-    const { width, height } = box.getBoundingClientRect(), lato = Math.floor(Math.min(width, height) * 0.96);
+    // Spazio della carta bianca attorno al QR: bordi e riga del codice.
+    const carta = getComputedStyle($('buono-cassa-carta')), oriz = parseFloat(carta.paddingLeft) + parseFloat(carta.paddingRight);
+    const vert = parseFloat(carta.paddingTop) + parseFloat(carta.paddingBottom) + $('buono-cassa-codice').offsetHeight + 4;
+    const { width, height } = box.getBoundingClientRect(), lato = Math.floor(Math.min(width - oriz - 4, height - vert - 4, 440));
     svg.style.width = svg.style.height = lato + 'px';
 }
 addEventListener('resize', adattaCodice);

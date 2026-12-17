@@ -132,7 +132,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .buoni-lista{display:flex;flex-direction:column;gap:14px}
 .buoni-vuoto{background:var(--surface);border-radius:var(--r);padding:22px;color:var(--muted);text-align:center}
 .buoni-titolo{font-size:16px;margin:26px 4px 12px;color:var(--muted)}
-.buono{background:var(--surface);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:6px}
+.buono{background:#FFF7E8;border:1px solid #EED9AE;border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:6px}
 .buono-testa{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .buono-importo{font-size:32px;line-height:1.1;font-weight:760;color:#B07A12}
 .buono-stato{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 10px;border-radius:999px;background:#E3F4E8;color:#1F6B3A}
@@ -140,15 +140,23 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .buono-codice{font-size:12px;color:var(--muted);text-align:center;word-break:break-all;letter-spacing:.02em}
 .buono .buono-mostra{margin-top:8px;width:100%;font-weight:700;letter-spacing:.04em}
 .buono.riscattato{opacity:.62}.buono.riscattato .buono-importo{color:var(--muted);font-size:24px}
+.buono.riscattato{background:var(--surface);border-color:var(--line)}
 .buono.riscattato .buono-stato{background:var(--line);color:var(--muted)}
-.buono-cassa{position:fixed;inset:0;z-index:150;background:#fff;color:#14161B;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
-.buono-cassa-chiudi{align-self:flex-end}
-.buono-cassa-centro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-.buono-cassa-etichetta{font-size:15px;color:#5F6573}
-#buono-cassa-importo{font-size:40px;font-weight:780;color:#B07A12}
+.buono-cassa{position:fixed;inset:0;z-index:150;color:#14161B;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));
+  background:radial-gradient(120% 60% at 50% 0%,#F7E2B5 0%,#FBEFD6 38%,#FFF7E8 70%)}
+.buono-cassa-testa{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.buono-cassa-logo{width:44px;height:44px;border-radius:12px;box-shadow:0 2px 8px rgba(122,84,16,.18)}
+.buono-cassa-chiudi{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.75);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(122,84,16,.15)}
+.buono-cassa-chiudi svg{width:20px;height:20px;fill:none;stroke:#7A5410;stroke-width:2.4;stroke-linecap:round}
+.buono-cassa-centro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.buono-cassa-etichetta{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7A5410}
+.buono-cassa-etichetta svg,.buono-cassa-nota svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#buono-cassa-importo{font-size:46px;line-height:1.1;font-weight:800;color:#B07A12;letter-spacing:-.01em}
 .buono-cassa-area{flex:1;width:100%;min-height:200px;display:flex;align-items:center;justify-content:center}
+.buono-cassa-carta{background:#fff;border-radius:26px;padding:10px 10px 14px;box-shadow:0 10px 30px rgba(122,84,16,.16),0 1px 3px rgba(122,84,16,.12);display:flex;flex-direction:column;align-items:center;gap:4px}
 #buono-cassa-qr{display:block;background:#fff}
-.buono-cassa-nota{font-size:14px;color:#5F6573;max-width:320px}
+.buono-cassa-carta .buono-codice{max-width:100%;padding:0 6px;color:#5F6573}
+.buono-cassa-nota{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#7A5410;max-width:330px;text-align:left;background:rgba(255,255,255,.6);padding:10px 14px;border-radius:14px}
 .modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,22,27,.5);align-items:flex-end;justify-content:center;padding:14px}
 .modal.active{display:flex}
 .modal-content{width:100%;max-width:420px;background:var(--surface);border-radius:28px;padding:26px 22px 22px;text-align:left}
