@@ -98,6 +98,27 @@
         </main>
     </div>
 
+    <div id="bonus-screen" class="screen">
+        <header class="settings-header"><div class="screen-heading"><h2>Bonus</h2><p>Mostra il codice in cassa per usarli</p></div></header>
+        <main>
+            <p class="buoni-vuoto hidden" id="buoni-vuoto">Nessun bonus da usare. Quando convertirai un bonus in negozio lo troverai qui.</p>
+            <div class="buoni-lista" id="buoni-disponibili"></div>
+            <h3 class="buoni-titolo hidden" id="buoni-titolo-usati">Già usati</h3>
+            <div class="buoni-lista" id="buoni-riscattati"></div>
+        </main>
+    </div>
+
+    <div id="buono-cassa" class="buono-cassa hidden" role="dialog" aria-modal="true" aria-labelledby="buono-cassa-importo">
+        <button type="button" class="icon-btn-small buono-cassa-chiudi" data-action="chiudiBuono">Chiudi</button>
+        <div class="buono-cassa-centro">
+            <span class="buono-cassa-etichetta">Bonus disponibile</span>
+            <strong id="buono-cassa-importo">€ 0,00</strong>
+            <div class="buono-cassa-barre" id="buono-cassa-barre"><svg id="buono-cassa-barcode" aria-label="Codice a barre del bonus"></svg></div>
+            <p class="buono-codice" id="buono-cassa-codice"></p>
+            <p class="buono-cassa-nota">Alza la luminosità dello schermo e avvicina il telefono al lettore della cassa.</p>
+        </div>
+    </div>
+
     <div id="messages-screen" class="screen">
         <header class="messages-header">
             <div class="screen-heading"><h2>Messaggi e movimenti</h2><p>Tieni premuto un messaggio per selezionarlo</p></div>
@@ -222,6 +243,13 @@
         <div class="nav-item active" data-screen="dashboard-screen" role="button" tabindex="0">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span>
             <span>Home</span>
+        </div>
+        <div class="nav-item" data-screen="bonus-screen" role="button" tabindex="0">
+            <div style="position: relative;">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9"/><path d="M2.5 7.5h19V12h-19z"/><path d="M12 21V7.5"/><path d="M12 7.5H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5Z"/><path d="M12 7.5h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5Z"/></svg></span>
+                <span id="bonus-badge" class="badge hidden">0</span>
+            </div>
+            <span>Bonus</span>
         </div>
         <div class="nav-item" data-screen="orari-screen" role="button" tabindex="0">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>

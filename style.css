@@ -125,10 +125,31 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 /* Navigazione e finestre */
 .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:50}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:560;color:var(--muted);cursor:pointer;border-radius:14px}
-.nav-icon{display:grid;place-items:center;width:60px;height:32px;border-radius:16px}
+.nav-icon{display:grid;place-items:center;width:56px;height:32px;border-radius:16px}
 .nav-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .nav-item.active{color:var(--ink)}.nav-item.active .nav-icon{background:var(--accent);color:var(--on-accent)}
 .badge{position:absolute;top:-3px;right:6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--danger);color:#fff;font-size:11px;font-weight:680;line-height:19px;text-align:center}
+.buoni-lista{display:flex;flex-direction:column;gap:14px}
+.buoni-vuoto{background:var(--surface);border-radius:var(--r);padding:22px;color:var(--muted);text-align:center}
+.buoni-titolo{font-size:16px;margin:26px 4px 12px;color:var(--muted)}
+.buono{background:var(--surface);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:6px}
+.buono-testa{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.buono-importo{font-size:32px;line-height:1.1;font-weight:760;color:#B07A12}
+.buono-stato{font-size:12px;font-weight:700;letter-spacing:.06em;padding:5px 10px;border-radius:999px;background:#E3F4E8;color:#1F6B3A}
+.buono-data{font-size:14px;color:var(--muted)}
+.buono svg{display:block;width:100%;height:auto;margin-top:8px;background:#fff}
+.buono-codice{font-size:12px;color:var(--muted);text-align:center;word-break:break-all;letter-spacing:.02em}
+.buono .buono-mostra{margin-top:8px;width:100%;font-weight:700;letter-spacing:.04em}
+.buono.riscattato{opacity:.62}.buono.riscattato .buono-importo{color:var(--muted);font-size:24px}
+.buono.riscattato .buono-stato{background:var(--line);color:var(--muted)}
+.buono-cassa{position:fixed;inset:0;z-index:150;background:#fff;color:#14161B;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.buono-cassa-chiudi{align-self:flex-end}
+.buono-cassa-centro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.buono-cassa-etichetta{font-size:15px;color:#5F6573}
+#buono-cassa-importo{font-size:40px;font-weight:780;color:#B07A12}
+.buono-cassa-barre{position:relative;flex:1;width:100%;min-height:200px}
+#buono-cassa-barcode{position:absolute;left:50%;top:50%;background:#fff}
+.buono-cassa-nota{font-size:14px;color:#5F6573;max-width:320px}
 .modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,22,27,.5);align-items:flex-end;justify-content:center;padding:14px}
 .modal.active{display:flex}
 .modal-content{width:100%;max-width:420px;background:var(--surface);border-radius:28px;padding:26px 22px 22px;text-align:left}

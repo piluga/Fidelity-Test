@@ -7,6 +7,7 @@ import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from
 import { chiaveNotifiche } from './notifiche-config.js';
 import { limite, idIscrizione, datiIscrizione, stessaChiave, daB64u } from './notifiche.js';
 import { accessoDaTesto } from './accesso-telefono.js';
+import { elencoBuoni, euro } from './buoni.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -42,6 +43,7 @@ function naviga(id) {
     if (id !== 'login-screen' && !profilo) return;
     if (id !== screen) scrollTo(0, 0); // Ogni pagina si apre dall'inizio.
     if (id !== 'messages-screen' && selezione) annullaSelezione();
+    if (id !== screen) chiudiBuono();
     screen = id;
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
@@ -49,6 +51,7 @@ function naviga(id) {
     if (id === 'messages-screen') { renderMessaggi(true); aggiornaBadge(); }
     if (id === 'orari-screen') { renderOrari(); leggiStato(); leggiOrari(); }
     if (id === 'settings-screen') mostraNotifiche();
+    if (id === 'bonus-screen') { mostraBuoni(); leggiBuoni(); }
 }
 // Notifiche push: l'iscrizione del telefono va in Firebase, la cassa la usa quando scrive al cliente.
 // salvata = id dell'iscrizione già scritta in Firebase in questo accesso.
@@ -186,7 +189,83 @@ function renderOrari() {
 }
 setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 30000);
 
+// Bonus: elenco scritto dalla cassa in clienti/<scheda>/buoni, riletto spesso e ricordato sul telefono per l'uso senza rete.
+let buoniDati = null, letturaBuoni = 0, leggendoBuoni = false, wakeLock = null;
+function codiceABarre(svg, codice, altezza) {
+    try {
+        globalThis.JsBarcode(svg, codice, { format: 'CODE128', displayValue: false, width: 2, height: altezza, margin: 12, background: '#ffffff' });
+        // Si adatta alla larghezza disponibile senza tagliare le barre.
+        const w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+        if (w && h) { svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('preserveAspectRatio', 'none'); }
+        return true;
+    } catch { svg.replaceChildren(); return false; }
+}
+function mostraBuoni() {
+    if (!profilo) return;
+    const { disponibili, riscattati } = elencoBuoni(buoniDati);
+    $('bonus-badge').textContent = String(disponibili.length); $('bonus-badge').classList.toggle('hidden', !disponibili.length);
+    if (screen !== 'bonus-screen') return;
+    $('buoni-vuoto').classList.toggle('hidden', disponibili.length > 0);
+    $('buoni-titolo-usati').classList.toggle('hidden', !riscattati.length);
+    const scheda = b => {
+        const el = nodo('article', 'buono' + (b.riscattato ? ' riscattato' : ''), ''), testa = nodo('div', 'buono-testa', '');
+        testa.append(nodo('strong', 'buono-importo', euro(b.riscattato ? (b.iniziale ?? b.importo) : b.importo)), nodo('span', 'buono-stato', b.riscattato ? 'RISCATTATO' : 'DISPONIBILE'));
+        el.append(testa);
+        if (b.riscattato) el.append(nodo('p', 'buono-data', b.ultimoUso ? 'Riscattato il ' + b.ultimoUso : 'Riscattato'));
+        else {
+            el.append(nodo('p', 'buono-data', (b.emesso ? 'Emesso il ' + b.emesso : '') + (b.iniziale ? (b.emesso ? ' · ' : '') + 'valore iniziale ' + euro(b.iniziale) : '')));
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.append(svg); codiceABarre(svg, b.codice, 70);
+            el.append(nodo('p', 'buono-codice', b.codice));
+            const mostra = nodo('button', 'buono-mostra', 'MOSTRA IN CASSA'); mostra.type = 'button'; mostra.dataset.codice = b.codice; el.append(mostra);
+        }
+        return el;
+    };
+    $('buoni-disponibili').replaceChildren(...disponibili.map(scheda));
+    $('buoni-riscattati').replaceChildren(...riscattati.map(scheda));
+}
+async function leggiBuoni() {
+    if (!profilo || leggendoBuoni) return;
+    const gen = generazione, chiave = scope('buoni'); leggendoBuoni = true; letturaBuoni = Date.now();
+    try {
+        const dati = await api.buoni(profilo.scheda);
+        if (gen !== generazione) return;
+        const cambiati = JSON.stringify(dati) !== JSON.stringify(buoniDati);
+        buoniDati = dati; try { salvaLocale(chiave, dati); } catch { /* Resta in memoria. */ }
+        if (cambiati) { mostraBuoni(); if (!$('buono-cassa').classList.contains('hidden') && !elencoBuoni(dati).disponibili.some(b => b.codice === $('buono-cassa').dataset.codice)) chiudiBuono(); }
+    } catch { /* Senza rete restano gli ultimi bonus letti. */ }
+    finally { if (gen === generazione) leggendoBuoni = false; }
+}
+// A tutto schermo per il lettore della cassa: fondo bianco, codice grande, schermo acceso.
+function mostraInCassa(codice) {
+    const b = elencoBuoni(buoniDati).disponibili.find(x => x.codice === codice); if (!b) return;
+    const box = $('buono-cassa'); box.dataset.codice = codice;
+    $('buono-cassa-importo').textContent = euro(b.importo); $('buono-cassa-codice').textContent = codice;
+    codiceABarre($('buono-cassa-barcode'), codice, 160);
+    box.classList.remove('hidden'); document.body.classList.add('buono-aperto'); adattaCodice();
+    history.pushState({ buonoCassa: true }, '');
+    navigator.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+}
+// Telefono in verticale: il codice a barre si gira e usa tutta l'altezza, così le barre sono più larghe per il lettore.
+function adattaCodice() {
+    const box = $('buono-cassa-barre'), svg = $('buono-cassa-barcode'); if ($('buono-cassa').classList.contains('hidden')) return;
+    const { width, height } = box.getBoundingClientRect(), ruota = height > width;
+    const lungo = (ruota ? height : width) * 0.96, corto = Math.min((ruota ? width : height) * 0.85, 260);
+    svg.style.width = lungo + 'px'; svg.style.height = corto + 'px';
+    svg.style.transform = 'translate(-50%,-50%)' + (ruota ? ' rotate(90deg)' : '');
+    svg.dataset.ruotato = String(ruota);
+}
+addEventListener('resize', adattaCodice);
+function chiudiBuono(daIndietro = false) {
+    const box = $('buono-cassa'); if (box.classList.contains('hidden')) return;
+    box.classList.add('hidden'); document.body.classList.remove('buono-aperto'); delete box.dataset.codice;
+    wakeLock?.release().catch(() => {}); wakeLock = null;
+    if (!daIndietro && history.state?.buonoCassa) history.back();
+}
+$('buoni-disponibili').addEventListener('click', event => { const b = event.target.closest('.buono-mostra'); if (b) mostraInCassa(b.dataset.codice); });
+addEventListener('popstate', () => chiudiBuono(true));
 function logout() {
+    chiudiBuono(); buoniDati = null; letturaBuoni = 0; $('bonus-badge').classList.add('hidden');
+    $('buoni-disponibili').replaceChildren(); $('buoni-riscattati').replaceChildren();
     // Uscendo, questo telefono smette di ricevere le notifiche di questa tessera.
     if (profilo) ricordaNotifiche(false);
     if (notifica.iscrizione && profilo) { api.togliNotificheUscita(profilo.scheda, notifica.id); notifica.iscrizione.unsubscribe().catch(() => {}); }
@@ -466,6 +545,7 @@ async function aggiorna(completo = false) {
     if (!profilo || polling) return;
     if (document.hidden) { pianifica(); return; }
     polling = true; const gen = generazione;
+    if (screen === 'bonus-screen' || Date.now() - letturaBuoni > 60000) leggiBuoni();
     try {
         if (!completo && Date.now() - ultimaLettura < INTERVALLO_COMPLETO) {
             const uguale = await invariato();
@@ -510,6 +590,7 @@ async function login(saved) {
         ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); errori = 0; pianifica();
         if (apriMessaggi) { apriMessaggi = false; history.replaceState(history.state, '', location.pathname + location.search); naviga('messages-screen'); }
         mostraNotifiche();
+        buoniDati = leggiLocale(scope('buoni'), null); mostraBuoni(); leggiBuoni();
     } catch (error) {
         if (gen !== generazione) return;
         if (saved && ERRORI_TEMPORANEI.has(error.code)) {
@@ -579,6 +660,7 @@ const actions = {
     scegliAvatar: () => $('avatar-input').click(),
     togliAvatar: () => { rimuoviLocale(scope('avatar')); mostraAvatar(''); },
     foto: () => $('chat-image-input').click(),
+    chiudiBuono: () => chiudiBuono(),
     rimuoviFoto: () => { if (!invio) { foto = null; bozza = null; $('foto-status').classList.add('hidden'); } }
 };
 document.addEventListener('click', event => {
@@ -618,7 +700,7 @@ document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
 });
 // Swipe tra le pagine: il contenuto segue il dito. La CSS touch-action lascia al browser il solo scorrimento verticale.
-const PAGINE = ['dashboard-screen','orari-screen','messages-screen','settings-screen'];
+const PAGINE = ['dashboard-screen','bonus-screen','orari-screen','messages-screen','settings-screen'];
 const menoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Si muovono intestazione e contenuto, non la schermata: la barra per scrivere è fissa e deve restare ferma.
 const partiPagina = () => [...document.querySelectorAll('.screen.active > header, .screen.active > main')];
